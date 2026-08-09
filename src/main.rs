@@ -188,6 +188,8 @@ async fn main() {
         .route("/auth/check", get(check_password_handler))
         .route("/auth/register/send-code", post(send_code_handler))
         .route("/auth/register/verify-code", post(verify_code_handler))
+        // Alias for passport app: POST /citizen/verify-email {email, code}
+        .route("/citizen/verify-email", post(verify_code_handler))
         .route(
             "/api/citizenship-application",
             post(citizenship_application_handler),

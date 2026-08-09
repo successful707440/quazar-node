@@ -198,18 +198,24 @@ pub async fn online_handler(
         return response::forbidden("Cannot change online status for another citizen");
     }
 
+    let resolved_id = if auth.is_master {
+        citizen_id.to_string()
+    } else {
+        auth.resolve_account_id(&state.db).await
+    };
+
     let now = Utc::now().timestamp();
     let _ = sqlx::query(
         "INSERT INTO citizen_status (citizen_id, status, last_seen) VALUES ($1, 'online', $2)
          ON CONFLICT (citizen_id) DO UPDATE SET status = 'online', last_seen = EXCLUDED.last_seen",
     )
-    .bind(citizen_id)
+    .bind(&resolved_id)
     .bind(now)
     .execute(&state.db)
     .await;
 
     Json(ApiResponse::success(serde_json::json!({
-        "citizen_id": citizen_id,
+        "citizen_id": resolved_id,
         "message": "Citizen marked as online"
     })))
     .into_response()
@@ -232,17 +238,23 @@ pub async fn offline_handler(
         return response::forbidden("Cannot change offline status for another citizen");
     }
 
+    let resolved_id = if auth.is_master {
+        citizen_id.to_string()
+    } else {
+        auth.resolve_account_id(&state.db).await
+    };
+
     let now = Utc::now().timestamp();
     let _ = sqlx::query(
         "UPDATE citizen_status SET status = 'offline', last_seen = $1 WHERE citizen_id = $2",
     )
     .bind(now)
-    .bind(citizen_id)
+    .bind(&resolved_id)
     .execute(&state.db)
     .await;
 
     Json(ApiResponse::success(serde_json::json!({
-        "citizen_id": citizen_id,
+        "citizen_id": resolved_id,
         "message": "Citizen marked as offline"
     })))
     .into_response()
