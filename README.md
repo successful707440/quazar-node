@@ -52,6 +52,8 @@ curl http://localhost:8080/status
 | `GMAIL_USER` | Gmail-адрес отправителя (например `quazarvs@gmail.com`) |
 | `GMAIL_APP_PASSWORD` | [App Password](https://myaccount.google.com/apppasswords) для SMTP |
 | `GMAIL_FROM_NAME` | Имя отправителя в письме (default: `Квазар`) |
+| `QUAZAR_AYA_BRAIN_URL` | Опциональный HTTP-агент СБ (мозг) для серых сигналов |
+| `QUAZAR_AYA_BRAIN_TOKEN` | Bearer-токен для `QUAZAR_AYA_BRAIN_URL` |
 
 Подписи событий:
 - `ed25519_<128 hex>` — подпись hash события приватным ключом (POST /event)
@@ -331,6 +333,12 @@ curl -s "http://localhost:8080/chat/messages?before=MESSAGE-UUID&limit=20" \
 ```
 
 После миграции `007_chat.sql` доступна таблица `chat_messages`.
+
+### СБ Айи (руки и мозг)
+
+Входящий сигнал в чат не пишется в БД и не уходит в плагин Cursor, пока его не пропустят **руки** (локальный фильтр: jailbreak, ключи, XSS/SQLi, shell). Допущенный сигнал идёт в агент Cursor с преамбулой СБ — это **мозг**. Серый случай без `QUAZAR_AYA_BRAIN_URL` блокируется. Ответ **403**: вред внутрь не проходит.
+
+Шлюз стоит на `POST /chat/send`, gossip-чате и inbound cross-channel.
 
 ## Миграции
 

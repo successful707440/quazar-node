@@ -110,6 +110,7 @@ pub struct ChatMessageRow {
 #[derive(Debug)]
 pub enum ChatError {
     Message(String),
+    Forbidden(String),
     Database(String),
 }
 
@@ -117,6 +118,7 @@ impl std::fmt::Display for ChatError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ChatError::Message(m) => write!(f, "{m}"),
+            ChatError::Forbidden(m) => write!(f, "{m}"),
             ChatError::Database(m) => write!(f, "database error: {m}"),
         }
     }
@@ -127,9 +129,14 @@ impl ChatError {
         Self::Message(msg.into())
     }
 
+    fn forbidden(msg: impl Into<String>) -> Self {
+        Self::Forbidden(msg.into())
+    }
+
     fn to_response(self) -> (StatusCode, Json<ApiResponse>) {
         let (status, message) = match &self {
             ChatError::Message(m) => (StatusCode::BAD_REQUEST, m.clone()),
+            ChatError::Forbidden(m) => (StatusCode::FORBIDDEN, m.clone()),
             ChatError::Database(m) => (StatusCode::INTERNAL_SERVER_ERROR, m.clone()),
         };
         (status, Json(ApiResponse::error(message)))
@@ -224,6 +231,10 @@ pub async fn send_message(
     ensure_active_status(&status)?;
 
     let content = validate_message_content(&req.content)?;
+    let sb = crate::security_gate::inspect_signal(&content, &citizen_id, &citizen_name).await;
+    if !sb.allow {
+        return Err(ChatError::forbidden(sb.blocked_message()));
+    }
     let id = Uuid::new_v4().to_string();
     let now = Utc::now();
 
@@ -784,6 +795,7 @@ pub async fn gossip_chat_message_handler(
 ) -> impl IntoResponse {
     match crate::gossip::receive_gossip_chat_message(&state, message).await {
         Ok(resp) => Json(resp).into_response(),
+        Err(msg) if msg.starts_with("Айя отклонила") => response::forbidden(msg),
         Err(msg) => response::bad_request(msg),
     }
 }
@@ -835,5 +847,12 @@ mod tests {
         assert_eq!(SearchScope::parse("CITIZENS"), Some(SearchScope::Citizens));
         assert_eq!(SearchScope::parse("all"), Some(SearchScope::All));
         assert_eq!(SearchScope::parse("unknown"), None);
+    }
+
+    #[test]
+    fn forbidden_maps_to_403() {
+        let err = ChatError::forbidden("Айя отклонила сигнал (руки): jailbreak. Вред внутрь не проходит.");
+        let (status, _) = err.to_response();
+        assert_eq!(status, StatusCode::FORBIDDEN);
     }
 }

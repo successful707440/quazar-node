@@ -36,6 +36,7 @@ mod projection;
 mod referendum;
 mod register_verify;
 mod response;
+mod security_gate;
 mod svod;
 mod types;
 mod validator;

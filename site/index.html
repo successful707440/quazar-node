@@ -4100,8 +4100,8 @@
           } else {
             throw new Error((data && data.error) || 'Ошибка отправки');
           }
-        }).catch(function () {
-          setChatStatus('error', 'Не удалось отправить сообщение');
+        }).catch(function (err) {
+          setChatStatus('error', (err && err.message) || 'Не удалось отправить сообщение');
         }).finally(function () {
           chatSendBtn.disabled = false;
           chatInput.focus();
