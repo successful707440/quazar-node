@@ -11,7 +11,7 @@ use crate::email::{send_citizenship_application, SmtpConfig};
 use crate::response::{self, ApiResponse};
 use crate::AppState;
 
-const ADMIN_EMAIL: &str = "quazarvs@gmail.com";
+const ADMIN_EMAIL: &str = "algonizmail@gmail.com";
 
 #[derive(Deserialize)]
 pub struct CitizenshipApplicationRequest {
@@ -70,7 +70,7 @@ pub async fn citizenship_application_handler(
     if let Err(e) = send_citizenship_application(&smtp, ADMIN_EMAIL, name, email, reason).await {
         tracing::error!(applicant = %email, error = %e, "failed to send citizenship application email");
         return response::internal_error(
-            "Не удалось отправить заявку. Попробуйте позже или напишите на quazarvs@gmail.com",
+            "Не удалось отправить заявку. Попробуйте позже или напишите на algonizmail@gmail.com",
         );
     }
 

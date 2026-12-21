@@ -2000,7 +2000,7 @@
           <a href="/constitution.html" class="constitution-link">Конституция</a>
           <a href="#algonism" class="algonism-link">Алгонизм. Заключение</a>
           <a href="#apply">Портал заявок</a>
-          <a href="mailto:quazarvs@gmail.com">quazarvs@gmail.com</a>
+          <a href="mailto:algonizmail@gmail.com">algonizmail@gmail.com</a>
         </div>
       </div>
     </div>
@@ -2015,7 +2015,7 @@
       <div class="constitution-body">
         <div id="registerStep1">
           <div class="register-step-label">Шаг 1 из 2 · Укажите ваш email</div>
-          <p class="register-intro">Подтвердите email для входа. Код подтверждения придёт с <strong>quazarvs@gmail.com</strong>.</p>
+          <p class="register-intro">Подтвердите email для входа. Код подтверждения придёт с <strong>algonizmail@gmail.com</strong>.</p>
           <form id="registerForm" novalidate>
             <div class="form-group">
               <label for="regEmail">Ваш email <span class="hint">(куда придёт код)</span></label>
@@ -2036,7 +2036,7 @@
 
         <div id="registerStep2" hidden>
           <div class="register-step-label">Шаг 2 из 2 · Введите код из письма</div>
-          <p class="register-intro">Код отправлен на <strong id="registerEmailDisplay"></strong> с <strong id="registerFromDisplay">quazarvs@gmail.com</strong>. Введите 6-значный код из письма. Код действителен 10 минут.</p>
+          <p class="register-intro">Код отправлен на <strong id="registerEmailDisplay"></strong> с <strong id="registerFromDisplay">algonizmail@gmail.com</strong>. Введите 6-значный код из письма. Код действителен 10 минут.</p>
           <form id="verifyForm" novalidate>
             <div class="form-group">
               <label for="verifyCode">Код подтверждения</label>
@@ -2675,7 +2675,7 @@
       var backToEmailBtn = document.getElementById('backToEmail');
       var registerCloseSuccess = document.getElementById('registerCloseSuccess');
 
-      var QUAZAR_EMAIL = 'quazarvs@gmail.com';
+      var QUAZAR_EMAIL = 'algonizmail@gmail.com';
 
       function isPrivateLanHost(hostname) {
         return /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
@@ -3303,7 +3303,7 @@
               ? CITIZEN_USE_APP_MSG
               : (err.name === 'AbortError'
                 ? 'Превышено время ожидания. Проверьте соединение и попробуйте снова.'
-                : (err.message || 'Не удалось отправить код. Попробуйте позже или напишите на quazarvs@gmail.com'));
+                : (err.message || 'Не удалось отправить код. Попробуйте позже или напишите на algonizmail@gmail.com'));
             showRegisterError(registerError, message);
           })
           .finally(function () {

@@ -183,7 +183,7 @@ pub async fn send_code_handler(
     if let Err(e) = send_verification_code(&smtp, &email, &code).await {
         tracing::error!(to = %email, error = %e, "failed to send verification email");
         return response::internal_error(
-            "Не удалось отправить письмо. Попробуйте позже или напишите на quazarvs@gmail.com",
+            "Не удалось отправить письмо. Попробуйте позже или напишите на algonizmail@gmail.com",
         );
     }
 

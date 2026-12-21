@@ -49,7 +49,7 @@ curl http://localhost:8080/status
 | `QUAZAR_STRICT_SECRETS` | `true` — ошибка при дефолтных секретах |
 | `QUAZAR_DISABLE_MASTER_KEY` | `true` — отключить master key |
 | `QUAZAR_INIT_TEST_KEYS` | `true` — синхронизировать тестовые ключи в PostgreSQL |
-| `GMAIL_USER` | Gmail-адрес отправителя (например `quazarvs@gmail.com`) |
+| `GMAIL_USER` | Gmail-адрес отправителя (например `algonizmail@gmail.com`) |
 | `GMAIL_APP_PASSWORD` | [App Password](https://myaccount.google.com/apppasswords) для SMTP |
 | `GMAIL_FROM_NAME` | Имя отправителя в письме (default: `Квазар`) |
 | `QUAZAR_AYA_BRAIN_URL` | Опциональный HTTP-агент СБ (мозг) для серых сигналов |
