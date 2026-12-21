@@ -22,6 +22,7 @@ mod citizen;
 mod citizenship_application;
 mod db;
 mod email;
+mod gmail_oauth;
 mod exchange;
 mod crypto;
 mod gossip;
@@ -189,6 +190,8 @@ async fn main() {
         .route("/auth/check", get(check_password_handler))
         .route("/auth/register/send-code", post(send_code_handler))
         .route("/auth/register/verify-code", post(verify_code_handler))
+        .route("/auth/gmail/connect", get(gmail_oauth::connect_handler))
+        .route("/auth/gmail/callback", get(gmail_oauth::callback_handler))
         // Alias for passport app: POST /citizen/verify-email {email, code}
         .route("/citizen/verify-email", post(verify_code_handler))
         .route(

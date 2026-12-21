@@ -159,7 +159,7 @@ pub async fn send_code_handler(
     }
 
     let Some(smtp) = SmtpConfig::from_env() else {
-        tracing::error!("GMAIL_USER / GMAIL_APP_PASSWORD not configured");
+        tracing::error!("Gmail OAuth or SMTP is not configured");
         return response::internal_error(
             "Отправка email не настроена на сервере. Обратитесь к администратору.",
         );

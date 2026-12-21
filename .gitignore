@@ -3,6 +3,8 @@
 *.pid
 *.log
 .env
+data/gmail_oauth.json
+data/gmail_oauth.json.tmp
 agent/.env
 agent/state.json
 *.backup

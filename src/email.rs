@@ -13,21 +13,42 @@ pub struct SmtpConfig {
     pub from_name: String,
 }
 
+fn env_nonempty(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
 impl SmtpConfig {
     pub fn from_env() -> Option<Self> {
-        let user = std::env::var("GMAIL_USER").ok()?;
-        let app_password = std::env::var("GMAIL_APP_PASSWORD").ok()?;
-        if user.trim().is_empty() || app_password.trim().is_empty() {
+        let user = env_nonempty("GMAIL_USER")
+            .or_else(|| env_nonempty("SMTP_USERNAME"))
+            .or_else(|| env_nonempty("SMTP_FROM"))?;
+        let from_name = env_nonempty("GMAIL_FROM_NAME")
+            .or_else(|| env_nonempty("SMTP_FROM_NAME"))
+            .unwrap_or_else(|| "Квазар".to_string());
+        let app_password = env_nonempty("GMAIL_APP_PASSWORD")
+            .or_else(|| env_nonempty("SMTP_PASSWORD"))
+            .unwrap_or_default();
+        if app_password.is_empty() && !crate::gmail_oauth::is_connected() {
             return None;
         }
-        let from_name = std::env::var("GMAIL_FROM_NAME")
-            .unwrap_or_else(|_| "Квазар".to_string());
         Some(Self {
-            user: user.trim().to_string(),
-            app_password: app_password.trim().to_string(),
+            user,
+            app_password,
             from_name,
         })
     }
+}
+
+async fn send_via_oauth(
+    config: &SmtpConfig,
+    to_email: &str,
+    subject: &str,
+    body: &str,
+) -> Result<(), String> {
+    crate::gmail_oauth::send_text(&config.from_name, &config.user, to_email, subject, body).await
 }
 
 fn send_verification_code_blocking(
@@ -86,6 +107,26 @@ pub async fn send_verification_code(
     to_email: &str,
     code: &str,
 ) -> Result<(), String> {
+    let body = format!(
+        "Здравствуйте!\n\n\
+         Ваш код подтверждения регистрации в Квазаре: {code}\n\n\
+         Код действителен 10 минут.\n\n\
+         С уважением,\n\
+         {from_name}\n\
+         {from_email}\n\n\
+         Если вы не запрашивали регистрацию — проигнорируйте это письмо.",
+        from_name = config.from_name,
+        from_email = config.user,
+    );
+    if crate::gmail_oauth::is_connected() {
+        return timeout(
+            Duration::from_secs(25),
+            send_via_oauth(config, to_email, "Код подтверждения регистрации в Квазаре", &body),
+        )
+        .await
+        .map_err(|_| "Отправка письма через Google истекла по времени".to_string())?;
+    }
+
     let config = config.clone();
     let to_email = to_email.to_string();
     let code = code.to_string();
@@ -165,6 +206,28 @@ pub async fn send_citizenship_application(
     let name = name.to_string();
     let applicant_email = applicant_email.to_string();
     let reason = reason.to_string();
+
+    if crate::gmail_oauth::is_connected() {
+        let body = format!(
+            "--- НОВАЯ ЗАЯВКА НА ГРАЖДАНСТВО КВАЗАРА ---\n\
+             Имя: {name}\n\
+             Email: {email}\n\
+             Полезность: {reason}\n\
+             --- КОНЕЦ ЗАЯВКИ ---",
+            email = applicant_email,
+        );
+        return timeout(
+            Duration::from_secs(25),
+            send_via_oauth(
+                &config,
+                &to_email,
+                "Новая заявка на гражданство Квазара",
+                &body,
+            ),
+        )
+        .await
+        .map_err(|_| "Отправка письма через Google истекла по времени".to_string())?;
+    }
 
     timeout(
         Duration::from_secs(25),
