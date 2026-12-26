@@ -21,6 +21,7 @@ mod chat;
 mod citizen;
 mod citizenship_application;
 mod db;
+mod directive;
 mod email;
 mod gmail_oauth;
 mod exchange;
@@ -62,6 +63,10 @@ use channel::{
 use chat::{
     admin_send_message_handler, gossip_chat_message_handler, list_messages_handler,
     search_db_handler, search_messages_handler, send_message_handler,
+};
+use directive::{
+    get_handler as get_aya_proposal_handler, list_handler as list_aya_proposals_handler,
+    order_handler as order_aya_proposal_handler, propose_handler as propose_aya_handler,
 };
 use initiative::{
     get_initiative_handler, list_initiatives_handler, propose_handler as propose_initiative_handler,
@@ -212,6 +217,8 @@ async fn main() {
         .route("/candidacy/:id", get(get_candidacy_handler))
         .route("/initiative/list", get(list_initiatives_handler))
         .route("/initiative/:id", get(get_initiative_handler))
+        .route("/aya/proposals", get(list_aya_proposals_handler))
+        .route("/aya/proposals/:id", get(get_aya_proposal_handler))
         .route("/referendum/list", get(list_referendums_handler))
         .route("/referendum/:id", get(get_referendum_handler))
         .route("/chat/admin/send", post(admin_send_message_handler))
@@ -268,6 +275,8 @@ async fn main() {
         .route("/candidacy/:id/appoint", post(appoint_handler))
         .route("/initiative/propose", post(propose_initiative_handler))
         .route("/initiative/:id/vote", post(vote_initiative_handler))
+        .route("/aya/propose", post(propose_aya_handler))
+        .route("/aya/proposals/:id/order", post(order_aya_proposal_handler))
         .route("/referendum/announce", post(announce_handler))
         .route("/referendum/:id/vote", post(vote_referendum_handler))
         .route("/chat/messages", get(list_messages_handler))

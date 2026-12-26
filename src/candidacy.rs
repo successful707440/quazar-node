@@ -26,7 +26,8 @@ use crate::types::Role;
 use crate::validator::EventValidator;
 use crate::AppState;
 
-const APPROVAL_PERCENT: i64 = 5;
+const HUMAN_OFFICE_FORBIDDEN: &str =
+    "Ст. 5.2: люди роль Айи не получают. Страж и Судья упразднены (ст. 7–8). Выдвижение закрыто.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CandidacyStatus {
@@ -147,13 +148,9 @@ impl CandidacyError {
     }
 }
 
-/// 5% of all registered citizens, minimum 1 vote required.
+/// 50%+1 of registered citizens (ст. 6).
 pub fn approval_threshold(citizen_count: i64) -> i32 {
-    if citizen_count <= 0 {
-        return 1;
-    }
-    let votes = (citizen_count * APPROVAL_PERCENT + 99) / 100;
-    votes.max(1) as i32
+    crate::types::majority_of(citizen_count)
 }
 
 pub fn is_elevated_role(role: &str) -> bool {
@@ -293,6 +290,7 @@ async fn active_candidacy_exists(
     Ok(exists)
 }
 
+#[allow(unreachable_code)]
 pub async fn nominate_candidate(
     state: Arc<AppState>,
     auth: &AuthContext,
@@ -302,14 +300,8 @@ pub async fn nominate_candidate(
     ensure_can_participate(&state.db, &nominator_id).await?;
 
     let target_role = req.target_role.trim().to_string();
-    if !is_elevated_role(&target_role) {
-        return Err(CandidacyError::bad_request(
-            "target_role must be Guardian, Judge, or Aiya",
-        ));
-    }
-    if Role::from_str(&target_role).is_none() {
-        return Err(CandidacyError::bad_request("Invalid target_role"));
-    }
+    let _ = &target_role;
+    return Err(CandidacyError::bad_request(HUMAN_OFFICE_FORBIDDEN));
 
     let candidate_id = req.candidate_id.trim().to_string();
     let (cid, candidate_name, candidate_status) = load_citizen(&state.db, &candidate_id).await?;
@@ -494,6 +486,9 @@ pub async fn appoint_candidate(
     }
 
     let candidacy = fetch_candidacy(&state.db, candidacy_id).await?;
+    if is_elevated_role(&candidacy.target_role) {
+        return Err(CandidacyError::bad_request(HUMAN_OFFICE_FORBIDDEN));
+    }
     if candidacy.status != CandidacyStatus::Approved.as_str() {
         return Err(CandidacyError::bad_request(
             "Назначение доступно только для утверждённых кандидатур",
@@ -660,13 +655,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn approval_threshold_computes_five_percent_ceil() {
+    fn approval_threshold_is_majority() {
         assert_eq!(approval_threshold(0), 1);
         assert_eq!(approval_threshold(1), 1);
-        assert_eq!(approval_threshold(20), 1);
-        assert_eq!(approval_threshold(21), 2);
-        assert_eq!(approval_threshold(100), 5);
-        assert_eq!(approval_threshold(101), 6);
+        assert_eq!(approval_threshold(20), 11);
+        assert_eq!(approval_threshold(100), 51);
+        assert_eq!(approval_threshold(101), 51);
     }
 
     #[test]

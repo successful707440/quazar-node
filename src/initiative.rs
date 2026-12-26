@@ -24,8 +24,6 @@ use crate::response::{self, ApiResponse};
 use crate::validator::EventValidator;
 use crate::AppState;
 
-const APPROVAL_PERCENT: i64 = 5;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InitiativeStatus {
     Proposed,
@@ -140,11 +138,7 @@ impl InitiativeError {
 }
 
 pub fn approval_threshold(citizen_count: i64) -> i32 {
-    if citizen_count <= 0 {
-        return 1;
-    }
-    let votes = (citizen_count * APPROVAL_PERCENT + 99) / 100;
-    votes.max(1) as i32
+    crate::types::majority_of(citizen_count)
 }
 
 async fn citizen_count(pool: &PgPool) -> Result<i64, InitiativeError> {
@@ -537,9 +531,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn approval_threshold_computes_five_percent_ceil() {
+    fn approval_threshold_is_majority() {
         assert_eq!(approval_threshold(0), 1);
-        assert_eq!(approval_threshold(100), 5);
+        assert_eq!(approval_threshold(100), 51);
     }
 
     #[test]

@@ -318,6 +318,7 @@ async fn sync_test_keys(pool: &PgPool) -> Result<(), sqlx::Error> {
 }
 
 pub const MASTER_NAME: &str = "successful";
+pub const AYA_OFFICE_NAME: &str = "aya";
 
 #[derive(Clone, Debug)]
 pub struct AuthContext {
@@ -325,15 +326,28 @@ pub struct AuthContext {
     pub role: Role,
     pub is_master: bool,
     pub is_node: bool,
+    /// Systemic Aya of the node. Never a human account (ст. 5.2).
+    pub is_aya_office: bool,
 }
 
 impl AuthContext {
     pub fn master() -> Self {
         Self {
             citizen_name: MASTER_NAME.to_string(),
-            role: Role::Aiya,
+            role: Role::Citizen,
             is_master: true,
             is_node: false,
+            is_aya_office: false,
+        }
+    }
+
+    pub fn aya_office() -> Self {
+        Self {
+            citizen_name: AYA_OFFICE_NAME.to_string(),
+            role: Role::Aiya,
+            is_master: false,
+            is_node: false,
+            is_aya_office: true,
         }
     }
 
@@ -343,6 +357,7 @@ impl AuthContext {
             role: Role::Guardian,
             is_master: false,
             is_node: true,
+            is_aya_office: false,
         }
     }
 
@@ -352,7 +367,12 @@ impl AuthContext {
             role,
             is_master: false,
             is_node: false,
+            is_aya_office: false,
         }
+    }
+
+    pub fn can_file_aya_proposal(&self) -> bool {
+        !self.is_node && (self.is_aya_office || self.is_master)
     }
 
     pub fn can_manage_peers(&self) -> bool {

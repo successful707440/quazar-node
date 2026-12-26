@@ -484,11 +484,11 @@ async fn pending_insert_is_idempotent() {
 }
 
 #[tokio::test]
-async fn candidacy_nomination_vote_approve_flow() {
+async fn candidacy_nomination_of_office_roles_is_closed() {
     use std::sync::Arc;
 
     use crate::auth::AuthContext;
-    use crate::candidacy::{appoint_candidate, nominate_candidate, vote_for_candidate, NominateRequest, VoteRequest};
+    use crate::candidacy::{nominate_candidate, NominateRequest};
     use crate::types::Role;
     use crate::AppState;
     use crate::nodes::NodeRegistry;
@@ -535,93 +535,108 @@ async fn candidacy_nomination_vote_approve_flow() {
     });
 
     let nominator_auth = AuthContext::from_api_key(format!("candn{n}"), Role::Citizen);
-    let row = nominate_candidate(
-        state.clone(),
-        &nominator_auth,
-        NominateRequest {
-            candidate_id: candidate_id.clone(),
-            target_role: "Guardian".to_string(),
-        },
-    )
-    .await
-    .expect("nominate");
-
-    assert_eq!(row.status, "Active");
-    assert_eq!(row.target_role, "Guardian");
-    assert!(row.threshold >= 1);
-
-    let voter_auth = AuthContext::from_api_key(format!("candv{n}"), Role::Citizen);
-    let mut voted = vote_for_candidate(
-        state.clone(),
-        &voter_auth,
-        &row.id,
-        VoteRequest {
-            vote: "For".to_string(),
-        },
-    )
-    .await
-    .expect("vote");
-
-    let mut extra = 0u32;
-    while voted.status == "Active" && voted.votes_for < voted.threshold && extra < 10 {
-        extra += 1;
-        let extra_id = format!("cand-extra-{n}-{extra}");
-        let extra_name = format!("candx{n}{extra}");
-        let event = build_citizen_added_event(
-            &format!("citizen_add_{extra_id}"),
-            &extra_id,
-            &extra_name,
-            "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
-            "CandCity",
-            "Citizen",
-            "system",
-            1_700_001_100 + extra as i64,
-        );
-        let mut tx = pool.begin().await.expect("tx");
-        confirm_event_in_block_tx(&mut tx, &event).await.expect("confirm extra voter");
-        tx.commit().await.expect("commit");
-        activate_citizen_with_passport(&pool, &extra_id, &extra_name).await;
-
-        let extra_auth = AuthContext::from_api_key(extra_name, Role::Citizen);
-        voted = vote_for_candidate(
+    for role in ["Guardian", "Judge", "Aiya"] {
+        let err = nominate_candidate(
             state.clone(),
-            &extra_auth,
-            &row.id,
-            VoteRequest {
-                vote: "For".to_string(),
+            &nominator_auth,
+            NominateRequest {
+                candidate_id: candidate_id.clone(),
+                target_role: role.to_string(),
             },
         )
         .await
-        .expect("extra vote");
+        .expect_err(role);
+        let msg = err.to_string();
+        assert!(
+            msg.contains("люди роль Айи не получают") || msg.contains("Выдвижение закрыто"),
+            "{role}: {msg}"
+        );
     }
 
-    assert!(
-        voted.status == "Approved" || voted.votes_for >= voted.threshold,
-        "expected approval or enough votes: {:?}",
-        voted
+    assert_eq!(AuthContext::master().role, Role::Citizen);
+    assert!(!AuthContext::master().is_aya_office);
+    assert!(AuthContext::aya_office().is_aya_office);
+}
+
+#[tokio::test]
+async fn aya_proposes_citizen_orders() {
+    use std::sync::Arc;
+
+    use crate::auth::AuthContext;
+    use crate::directive::{order_proposal, propose_aya, ProposeRequest};
+    use crate::types::Role;
+    use crate::AppState;
+    use crate::nodes::NodeRegistry;
+
+    ensure_test_auth_secrets();
+
+    let Some(pool) = postgres_pool().await else {
+        eprintln!("skip aya_proposes_citizen_orders: PostgreSQL unavailable");
+        return;
+    };
+    db::run_migrations(&pool).await.expect("migrations");
+
+    let n = uuid::Uuid::new_v4().simple().to_string();
+    let citizen_id = format!("ord-cit-{n}");
+    let citizen_name = format!("ordc{n}");
+    let event = build_citizen_added_event(
+        &format!("citizen_add_{citizen_id}"),
+        &citizen_id,
+        &citizen_name,
+        "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+        "OrderCity",
+        "Citizen",
+        "system",
+        1_700_004_000,
     );
-
-    let aiya_auth = AuthContext::master();
-    let appointed = appoint_candidate(state, &aiya_auth, &row.id)
+    let mut tx = pool.begin().await.expect("tx");
+    confirm_event_in_block_tx(&mut tx, &event)
         .await
-        .expect("appoint");
-    assert_eq!(appointed.status, "Appointed");
+        .expect("confirm");
+    tx.commit().await.expect("commit");
+    activate_citizen_with_passport(&pool, &citizen_id, &citizen_name).await;
 
-    let pending_events = pending::fetch_all(&pool).await.unwrap_or_default();
-    for event in pending_events {
-        let mut tx = pool.begin().await.expect("tx");
-        confirm_event_in_block_tx(&mut tx, &event)
-            .await
-            .expect("confirm appoint pending");
-        tx.commit().await.expect("commit");
-    }
+    let state = Arc::new(AppState {
+        db: pool.clone(),
+        node_registry: Arc::new(NodeRegistry::new(pool.clone())),
+        node_id: "TEST-NODE".to_string(),
+        channel_hub: Arc::new(crate::channel::ChannelHub::new()),
+    });
 
-    let role: String = sqlx::query_scalar("SELECT role FROM citizens WHERE id = $1")
-        .bind(&candidate_id)
-        .fetch_one(&pool)
+    let private = AuthContext::from_api_key(citizen_name.clone(), Role::Citizen);
+    let refused = propose_aya(
+        state.clone(),
+        &private,
+        ProposeRequest {
+            title: "Нельзя".to_string(),
+            body: "Частное лицо не предлагает от имени Айи".to_string(),
+            article: None,
+        },
+    )
+    .await;
+    assert!(refused.is_err(), "citizen must not file Aya proposals");
+
+    let filed = propose_aya(
+        state.clone(),
+        &AuthContext::aya_office(),
+        ProposeRequest {
+            title: "Память нормы".to_string(),
+            body: "Вести реестр предложений Айи".to_string(),
+            article: Some("5.8".to_string()),
+        },
+    )
+    .await
+    .expect("aya propose");
+    assert_eq!(filed.status, "Proposed");
+    assert_eq!(filed.proposer, "aya");
+
+    let aya_cannot_order = order_proposal(state.clone(), &AuthContext::aya_office(), &filed.id).await;
+    assert!(aya_cannot_order.is_err(), "Aya does not order herself");
+
+    let ordered = order_proposal(state, &private, &filed.id)
         .await
-        .expect("role");
-    assert_eq!(role, "Guardian");
+        .expect("citizen order");
+    assert!(ordered.orders_for >= 1);
 }
 
 #[tokio::test]

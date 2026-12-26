@@ -37,9 +37,18 @@ impl Role {
         }
     }
 
-    /// Governance roles (Guardian, Judge, Aiya) are assigned only via candidacy appointment.
+    /// Office roles of the node. Humans do not receive them (ст. 5.2, 7, 8).
     pub fn is_governance(&self) -> bool {
         matches!(self, Role::Aiya | Role::Guardian | Role::Judge)
+    }
+}
+
+/// 50%+1 of `count` (ст. 6). Empty set still needs one voice.
+pub fn majority_of(count: i64) -> i32 {
+    if count <= 0 {
+        1
+    } else {
+        (count / 2 + 1) as i32
     }
 }
 
@@ -194,5 +203,14 @@ mod tests {
         assert!(!Role::Citizen.is_governance());
         assert!(super::is_governance_role_str("Guardian"));
         assert!(!super::is_governance_role_str("Citizen"));
+    }
+
+    #[test]
+    fn majority_of_is_fifty_percent_plus_one() {
+        assert_eq!(super::majority_of(0), 1);
+        assert_eq!(super::majority_of(1), 1);
+        assert_eq!(super::majority_of(2), 2);
+        assert_eq!(super::majority_of(20), 11);
+        assert_eq!(super::majority_of(100), 51);
     }
 }
