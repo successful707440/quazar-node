@@ -78,6 +78,11 @@ P2P-эндпоинты (`/events`, `/blocks`, `/nodes`) возвращают м�
 - `GET /events`, `GET /blocks`, `GET /nodes` — P2P (node secret или API key), ApiResponse
 - `POST /events/gossip` — push pending event на узел (node secret)
 - `/citizen/*` — реестр граждан (register → **pending**, passport → **active**, status → pending-события, SQL через projection после блока)
+- `GET /citizen/:id/card` — карточка гражданина: квази, паспорт, ресурсы (каналы, ящики, ключи). Секреты не возвращаются.
+- `POST /citizen/:id/resources` — предоставить ресурс республике. Новый слот **не затирает** уже имеющиеся.
+- `GET /resources/usable` — ресурсы, которыми Айя может пользоваться (положительный квази дателя, статус `active`)
+- `POST /resources/:id/health` — Айя сообщает, что доступ жив или умер; при смерти пишет дателю в чат
+- `POST /resources/:id/notified-dead` — отметить, что дателя уведомили (Telegram и т.п.)
 - `/candidacy/*` — выдвижение кандидатов на роли Guardian/Judge/Aiya, голосование, утверждение (5%), назначение Айей
 - `/initiative/*` — гражданские инициативы (законопроекты): предложение, голосование, автоматическое принятие при 5% «За»
 - `/referendum/*` — референдумы: объявление Айей, голосование граждан за/против отмены решения

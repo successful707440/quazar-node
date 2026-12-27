@@ -16,6 +16,7 @@ mod auth_login;
 mod block_producer;
 mod blockchain;
 mod candidacy;
+mod card;
 mod channel;
 mod chat;
 mod citizen;
@@ -52,6 +53,9 @@ use auth_login::{check_password_handler, login_handler, set_password_handler, sy
 use citizenship_application::citizenship_application_handler;
 use register_verify::{send_code_handler, verify_code_handler};
 use crypto::assert_production_secrets;
+use card::{
+    get_card, grant_resource, list_usable, mark_notified_dead, report_health,
+};
 use citizen::*;
 use candidacy::{
     appoint_handler, get_candidacy_handler, list_candidacies_handler, nominate_handler, vote_handler,
@@ -265,6 +269,11 @@ async fn main() {
         .route("/citizen/register", post(register_citizen))
         .route("/citizen/list", get(list_citizens))
         .route("/citizen/:id", get(get_citizen))
+        .route("/citizen/:id/card", get(get_card))
+        .route("/citizen/:id/resources", post(grant_resource))
+        .route("/resources/usable", get(list_usable))
+        .route("/resources/:id/health", post(report_health))
+        .route("/resources/:id/notified-dead", post(mark_notified_dead))
         .route("/citizen/:id/status", patch(update_status))
         .route("/citizen/:id/role", patch(update_role))
         .route("/citizen/:id/passport", post(issue_passport))

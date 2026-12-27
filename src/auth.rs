@@ -399,6 +399,11 @@ impl AuthContext {
         !self.is_node && (self.is_master || self.role == Role::Aiya)
     }
 
+    /// Айя пользуется ресурсами граждан; гражданин видит и даёт свои.
+    pub fn can_operate_resources(&self) -> bool {
+        !self.is_node && (self.is_master || self.is_aya_office || self.role == Role::Aiya)
+    }
+
     pub async fn authorize_citizen_ref(&self, db: &PgPool, citizen_ref: &str) -> bool {
         if self.is_node {
             return false;
